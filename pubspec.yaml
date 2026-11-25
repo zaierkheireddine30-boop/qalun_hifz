@@ -1,0 +1,34 @@
+name: qalun_hifz
+description: "Application de memorisation du Coran selon la riwaya de Qalun."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '^3.13.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  just_audio: ^0.9.40
+  path_provider: ^2.1.4
+  http: ^1.2.2
+  record: ^7.2.0
+  speech_to_text: ^7.5.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/data/
+    - assets/pages_medina/
+
+  fonts:
+    - family: KFGQPCQaloon
+      fonts:
+        - asset: assets/fonts/KFGQPC_Qaloon.ttf
