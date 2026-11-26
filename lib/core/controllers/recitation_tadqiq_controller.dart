@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../../data/models/ayah_model.dart';
 import '../services/arabic_recitation_service.dart';
+import '../services/hifz_progress_storage.dart';
 import '../services/qalun_tadqiq_service.dart';
 
 class RecitationTadqiqController extends ChangeNotifier {
@@ -16,8 +17,12 @@ class RecitationTadqiqController extends ChangeNotifier {
   String? _errorMessage;
 
   final Function(AyahModel activeAyah)? onActiveAyahChanged;
+  final VoidCallback? onProgressSaved;
 
-  RecitationTadqiqController({this.onActiveAyahChanged}) {
+  RecitationTadqiqController({
+    this.onActiveAyahChanged,
+    this.onProgressSaved,
+  }) {
     _recitationService = ArabicRecitationService(
       onStateChanged: notifyListeners,
       onWordProgress: (revealedCount, promptedIndices, isComplete) async {
@@ -25,18 +30,27 @@ class RecitationTadqiqController extends ChangeNotifier {
         _promptedWordIndices = promptedIndices;
         notifyListeners();
 
-        // Si le verset en cours est terminé et qu'il reste des versets dans la plage
-        if (isComplete && _currentIndex + 1 < _playlist.length) {
-          await Future.delayed(const Duration(milliseconds: 700));
-          if (!_isPanelOpen) return;
-          _currentIndex++;
-          _revealedWordCount = 0;
-          _promptedWordIndices = {};
-          onActiveAyahChanged?.call(_playlist[_currentIndex]);
-          notifyListeners();
-          await _recitationService.startWordByWordListening(
-            targetWords: _playlist[_currentIndex].words,
+        if (isComplete && _currentIndex < _playlist.length) {
+          final completedAyah = _playlist[_currentIndex];
+          await HifzProgressStorage.markAyahCompleted(
+            ayahKey: completedAyah.key,
+            pageNumber: completedAyah.pageNumber,
+            promptedWordsCount: promptedIndices.length,
           );
+          onProgressSaved?.call();
+
+          if (_currentIndex + 1 < _playlist.length) {
+            await Future.delayed(const Duration(milliseconds: 700));
+            if (!_isPanelOpen) return;
+            _currentIndex++;
+            _revealedWordCount = 0;
+            _promptedWordIndices = {};
+            onActiveAyahChanged?.call(_playlist[_currentIndex]);
+            notifyListeners();
+            await _recitationService.startWordByWordListening(
+              targetWords: _playlist[_currentIndex].words,
+            );
+          }
         }
       },
       onError: (msg) {
@@ -116,7 +130,7 @@ class RecitationTadqiqController extends ChangeNotifier {
       _errorMessage = null;
       final started = await _tadqiqService.startTadqiqRecording();
       if (!started) {
-        _errorMessage = 'يرجى السماح بصلاحية الميكروفون للتدقيق الصوتي';
+        _errorMessage = 'Autorisation microphone refusée pour le Tadqiq.';
       }
       notifyListeners();
     }
